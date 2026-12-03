@@ -1,0 +1,47 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Personal configuration (copy from *.example.* and keep local)
+config/*
+!config/*.example.*
+CLAUDE.md
+.claude/
+
+# Personal documents
+*.pdf
+*.docx
+*.doc
+cv/
+jarvis/
+transcripts/
+*facts*.md
+
+# Application history, run outputs, logs, cached job data
+seen-jobs*.md
+job-results/
+runs/
+output/
+logs/
+*.log
+ledger*.md
+jobs-*.md
+hunt-*.md
+site-access-notes*.md
+cache/
+data/
+
+# Database
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Fake sample data is allowed
+!examples/*.sample.md
