@@ -1,0 +1,53 @@
+# A posting is in scope only if it matches a seniority, a role family AND a location.
+accept_seniority: [student, entry]   # add "unspecified" to include titles with no level
+
+roles:          # regular expressions, matched against the title, case-insensitive
+  product:
+    - '\bproduct (manager|owner|analyst|operations|ops|associate|specialist)\b'
+    - '\bAPM\b'
+    - 'מנהל.{0,4} מוצר'
+  project:
+    - '\b(project|program) (manager|coordinator|assistant|analyst|associate|management)\b'
+    - '\bPMO\b'
+    - '\bimplementation (manager|specialist|consultant)\b'
+    - '\bdelivery manager\b'
+    - 'מנהל.{0,4} פרויקט'
+  data:
+    - '\bdata\b.{0,25}\b(analyst|analytics|engineer|operations)\b'
+    - '\b(BI|business intelligence)\b'
+    - '\b(business|operations|product|process|reporting|systems?) analyst\b'
+    - '\banalytics engineer\b'
+    - 'אנליסט'
+
+exclude_title:
+  - '\bproduct (marketing|design)'
+  - '\bsales\b'
+
+# From Netanya south to Tel Aviv and Petah Tikva. Matched against the location text.
+locations:
+  - 'tel[\s-]*aviv'
+  - '\bTLV\b'
+  - 'ramat[\s-]*gan'
+  - 'giv.?atayim'
+  - 'bn[ei]+[\s-]*bra[qk]'
+  - 'pet[a]?[ch]+[\s-]*tik[vw]a'
+  - 'kiry?at[\s-]*ar[iy]'
+  - 'herz[e]?liy?y?a'
+  - 'ra.?anana'
+  - 'k[ef]+ar[\s-]*sa[bv]a'
+  - 'hod[\s-]*ha[\s-]?sharon'
+  - 'ramat[\s-]*ha[\s-]?sharon'
+  - 'rosh[\s-]*ha.{0,2}ayin'
+  - 'netanya'
+  - 'תל[\s-]אביב'
+  - 'רמת[\s-]גן'
+  - 'גבעתיים'
+  - 'בני[\s-]ברק'
+  - 'פתח[\s-]תקו?וה'
+  - 'הרצליה'
+  - 'רעננה'
+  - 'כפר[\s-]סבא'
+  - 'הוד[\s-]השרון'
+  - 'רמת[\s-]השרון'
+  - 'ראש[\s-]העין'
+  - 'נתניה'
