@@ -113,6 +113,34 @@ To use it, copy `.env.example` to `.env` and put your own key after `JOBSPACE_AP
 
 The tests mock every HTTP call. GitHub Actions (`.github/workflows/tests.yml`) runs them on every push. The workflow gets no secrets and makes no live API calls.
 
+## Example triage session
+
+This happened in a test where I broke one board ID on purpose, in a temporary copy of the project. The company name and board IDs are replaced with placeholders. Everything else is what the sub agent reported.
+
+`python -m pipeline triage` listed one failing source:
+
+```json
+{"source": "Company A", "ats": "greenhouse", "board_id": "company-a",
+ "error_type": "http_404", "check": "failed_sources"}
+```
+
+The sub agent's diagnosis:
+
+| Field | Result |
+|---|---|
+| Cause | Wrong `board_id`. The board answers without the hyphen. It could not tell whether the board was renamed or the ID was wrong from the start |
+| Evidence | The configured ID returned 404 for the job list and for the board. `companya` returned 200 with 122 postings, all under the company's name. Other spellings, both Lever hosts and Ashby returned 404. The response shape still matched the extractor |
+| Confidence | High that `companya` is the right board |
+
+Proposed change, not applied until I approve it:
+
+```diff
+-  - {name: "Company A", board_id: "company-a"}
++  - {name: "Company A", board_id: "companya"}
+```
+
+It also pointed out two side effects: the corrected ID becomes a new row in `sources`, and the company's older postings will count as new on the next run.
+
 ## Sample output
 
 This is fake data.
