@@ -5,6 +5,12 @@ from pathlib import Path
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 
+# Columns added after the first version. Existing databases get them on connect.
+ADDED_COLUMNS = {
+    "postings": {"years_required": "REAL", "source_url": "TEXT"},
+    "run_source_stats": {"years_excluded": "INTEGER NOT NULL DEFAULT 0"},
+}
+
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -17,7 +23,16 @@ def connect(path):
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+    migrate(conn)
     return conn
+
+
+def migrate(conn):
+    for table, columns in ADDED_COLUMNS.items():
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, kind in columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def start_run(conn):
@@ -51,27 +66,32 @@ def upsert_postings(conn, run_id, src_id, rows):
     with conn:
         conn.executemany(
             """INSERT INTO postings (source_id, external_id, company, title, location, seniority,
-                                     url, posted_date, first_seen_run, last_seen_run, in_scope)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     url, posted_date, years_required, source_url,
+                                     first_seen_run, last_seen_run, in_scope)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT (source_id, external_id) DO UPDATE SET
                    company = excluded.company, title = excluded.title,
                    location = excluded.location, seniority = excluded.seniority,
                    url = excluded.url, posted_date = excluded.posted_date,
+                   years_required = excluded.years_required, source_url = excluded.source_url,
                    last_seen_run = excluded.last_seen_run, in_scope = excluded.in_scope""",
             [
                 (src_id, p.external_id, p.company, p.title, p.location, p.seniority,
-                 p.url, p.posted_date, run_id, run_id, int(scope))
+                 p.url, p.posted_date, p.years_required, p.source_url,
+                 run_id, run_id, int(scope))
                 for p, scope in rows
             ],
         )
 
 
 def record_stats(conn, run_id, src_id, status, found=0, in_scope_count=0,
-                 error_type=None, error_detail=None):
+                 error_type=None, error_detail=None, years_excluded=0):
     with conn:
         conn.execute(
             """INSERT OR REPLACE INTO run_source_stats
-               (run_id, source_id, status, found, in_scope_count, error_type, error_detail)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (run_id, src_id, status, found, in_scope_count, error_type, error_detail),
+               (run_id, source_id, status, found, in_scope_count, years_excluded,
+                error_type, error_detail)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (run_id, src_id, status, found, in_scope_count, years_excluded,
+             error_type, error_detail),
         )

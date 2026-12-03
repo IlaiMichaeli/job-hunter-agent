@@ -24,7 +24,7 @@ def test_in_scope(title, location):
 
 @pytest.mark.parametrize("title,location", [
     ("Senior Data Analyst", "Tel Aviv"),
-    ("Data Analyst", "Tel Aviv"),
+    ("Data Analyst II", "Tel Aviv"),
     ("Junior Backend Developer", "Tel Aviv"),
     ("Junior Data Analyst", "Haifa, Israel"),
     ("Junior Product Marketing Manager", "Tel Aviv"),

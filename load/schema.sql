@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS postings (
     seniority      TEXT,
     url            TEXT,
     posted_date    TEXT,
+    years_required REAL,
+    source_url     TEXT,
     first_seen_run INTEGER NOT NULL REFERENCES runs (run_id),
     last_seen_run  INTEGER NOT NULL REFERENCES runs (run_id),
     in_scope       INTEGER NOT NULL CHECK (in_scope IN (0, 1)),
@@ -34,6 +36,7 @@ CREATE TABLE IF NOT EXISTS run_source_stats (
     status         TEXT NOT NULL CHECK (status IN ('ok', 'failed')),
     found          INTEGER NOT NULL DEFAULT 0,
     in_scope_count INTEGER NOT NULL DEFAULT 0,
+    years_excluded INTEGER NOT NULL DEFAULT 0,
     error_type     TEXT,
     error_detail   TEXT,
     PRIMARY KEY (run_id, source_id)

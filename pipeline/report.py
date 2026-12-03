@@ -33,19 +33,21 @@ def section(conn, folder, run_id, limit=MAX_ROWS):
 
 
 def summary(conn, run_id):
-    sources, ok, found, in_scope = conn.execute(
-        """SELECT COUNT(*), SUM(status = 'ok'), SUM(found), SUM(in_scope_count)
+    sources, ok, found, in_scope, years = conn.execute(
+        """SELECT COUNT(*), SUM(status = 'ok'), SUM(found), SUM(in_scope_count),
+                  SUM(years_excluded)
            FROM run_source_stats WHERE run_id = ?""", (run_id,)
     ).fetchone()
     return (
         f"# Run {run_id}\n\n"
         f"Sources: {sources} queried, {ok or 0} ok, {sources - (ok or 0)} failed. "
-        f"Postings: {found or 0} collected, {in_scope or 0} in scope."
+        f"Postings: {found or 0} collected, {in_scope or 0} in scope, "
+        f"{years or 0} excluded only for years of experience."
     )
 
 
 def run_report(conn, run_id):
-    columns = ["company", "title", "location", "seniority", "posted_date", "url"]
+    columns = ["company", "title", "location", "seniority", "years_required", "posted_date", "url"]
     new_rows = [list(row) for row in conn.execute(
         f"""SELECT {', '.join(columns)} FROM postings
             WHERE in_scope = 1 AND first_seen_run = ? ORDER BY company, title""", (run_id,))]

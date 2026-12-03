@@ -20,22 +20,29 @@ def load_sources(path):
     return [dict(ats=ats, **company) for ats, companies in config.items() for company in companies]
 
 
-def load_jobs(conn, run_id, src_id, ats, name, jobs, filters):
+def load_jobs(conn, run_id, src_id, ats, name, jobs, filters, board_id=None, region=None):
     """The one load step, shared by the ATS extractors and the Job Space import."""
-    rows, skipped = {}, 0
+    rows, skipped, years_excluded = {}, 0, set()
     for job in jobs:
-        posting = normalize(ats, name, name, job)
+        posting = normalize(ats, name, name, job, board_id, region)
         if posting is None:
             skipped += 1
             continue
-        rows[posting.external_id] = (posting, filters.in_scope(posting))
+        reason = filters.exclusion(posting)
+        if reason == "years":
+            years_excluded.add(posting.external_id)
+        rows[posting.external_id] = (posting, reason is None)
     if skipped:
         log.warning("%s: skipped %d records with no id or title", name, skipped)
     if jobs and not rows:
         raise FetchError("api_change", "records returned but none had an id and a title")
     db.upsert_postings(conn, run_id, src_id, list(rows.values()))
     in_scope = sum(scope for _, scope in rows.values())
-    db.record_stats(conn, run_id, src_id, "ok", len(rows), in_scope)
+    replaced = sum(bool(posting.source_url) for posting, _ in rows.values())
+    if replaced:
+        log.warning("%s: replaced %d broken URLs with job board URLs", name, replaced)
+    db.record_stats(conn, run_id, src_id, "ok", len(rows), in_scope,
+                    years_excluded=len(years_excluded))
     return len(rows), in_scope
 
 
@@ -45,7 +52,8 @@ def run_source(conn, run_id, source, filters, extractors=EXTRACTORS):
     src_id = db.source_id(conn, name, ats, board)
     try:
         jobs = extractors[ats].fetch(board, region=source.get("region"))
-        found, in_scope = load_jobs(conn, run_id, src_id, ats, name, jobs, filters)
+        found, in_scope = load_jobs(conn, run_id, src_id, ats, name, jobs, filters,
+                                    board, source.get("region"))
         log.info("%s: %d found, %d in scope", name, found, in_scope)
     except FetchError as exc:
         log.error("%s failed: %s", name, exc)

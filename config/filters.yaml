@@ -1,5 +1,10 @@
 # A posting is in scope only if it matches a seniority, a role family AND a location.
-accept_seniority: [student, entry]   # add "unspecified" to include titles with no level
+# "unspecified" means the title names no level. Titles with Senior, Sr, Lead, Principal, Staff,
+# Head, Director, Experienced or a level number (II, III) are always classed as senior.
+accept_seniority: [student, entry, unspecified]
+
+# Exclude postings whose description requires this many years of experience or more.
+exclude_years_from: 2
 
 roles:          # regular expressions, matched against the title, case-insensitive
   product:
@@ -22,6 +27,8 @@ roles:          # regular expressions, matched against the title, case-insensiti
 exclude_title:
   - '\bproduct (marketing|design)'
   - '\bsales\b'
+  - '\b(hardware|hw|board design|mechanical|mechanics|manufacturing|pcb)\b'
+  - 'חומרה|מכני|ייצור'
 
 # From Netanya south to Tel Aviv and Petah Tikva. Matched against the location text.
 locations:
