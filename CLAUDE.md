@@ -18,8 +18,8 @@ and triage failures.
 python -m pipeline run
 ```
 
-It also loads the Job Space MCP server when `JOBSPACE_API_KEY` is set. Without the key it
-logs that Job Space was skipped and the run still succeeds. Do not add Job Space results by hand.
+When JOBSPACE_API_KEY is set, `python -m pipeline run` also loads Job Space. Without it, Job Space is skipped.
+Skipping is logged and the run still succeeds. Do not add Job Space results by hand.
 
 It writes `reports/run-N.md` with the new in-scope postings and the check results.
 Use the project virtual environment (`.venv`).
