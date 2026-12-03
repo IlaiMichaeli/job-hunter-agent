@@ -38,11 +38,15 @@ def summary(conn, run_id):
                   SUM(years_excluded)
            FROM run_source_stats WHERE run_id = ?""", (run_id,)
     ).fetchone()
+    jobspace = conn.execute(
+        """SELECT 1 FROM run_source_stats JOIN sources USING (source_id)
+           WHERE run_id = ? AND ats = 'jobspace'""", (run_id,)).fetchone()
+    note = "" if jobspace else " Job Space was not included (no JOBSPACE_API_KEY)."
     return (
         f"# Run {run_id}\n\n"
         f"Sources: {sources} queried, {ok or 0} ok, {sources - (ok or 0)} failed. "
         f"Postings: {found or 0} collected, {in_scope or 0} in scope, "
-        f"{years or 0} excluded only for years of experience."
+        f"{years or 0} excluded only for years of experience.{note}"
     )
 
 

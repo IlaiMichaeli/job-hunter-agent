@@ -1,0 +1,6 @@
+# Optional source. Used only when JOBSPACE_API_KEY is set.
+url: https://jobs.ti-space.com/mcp
+searches:
+  - {category: "product,data,data-ai", seniority: "intern,junior,mid", days: 30}
+  - {query: "project", seniority: "intern,junior,mid", days: 30}
+  - {query: "PMO", days: 30}

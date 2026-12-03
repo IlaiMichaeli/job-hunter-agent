@@ -27,20 +27,18 @@ def _wait_seconds(attempt, response):
     return min(2 ** (attempt - 1), MAX_WAIT_SECONDS)  # 1, 2, 4 seconds
 
 
-def get_json(url, params=None, session=requests, sleep=time.sleep):
+def with_retry(send, url, ok=(200,), sleep=time.sleep):
+    """Call send() until it gives an accepted status, retrying 429, 5xx and network errors."""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         response = None
         try:
-            response = session.get(url, params=params, timeout=TIMEOUT_SECONDS)
+            response = send()
         except (requests.Timeout, requests.ConnectionError) as exc:
-            error = FetchError(type(exc).__name__, str(exc)[:300])
+            error = FetchError(type(exc).__name__, url)
         else:
             code = response.status_code
-            if code == 200:
-                try:
-                    return response.json()
-                except ValueError:
-                    raise FetchError("bad_json", url)
+            if code in ok:
+                return response
             error = FetchError(f"http_{code}", url)
             if code != 429 and code < 500:
                 raise error  # other 4xx will not fix themselves
@@ -49,6 +47,15 @@ def get_json(url, params=None, session=requests, sleep=time.sleep):
         wait = _wait_seconds(attempt, response)
         log.warning("%s (attempt %d of %d), retrying in %ss", error, attempt, MAX_ATTEMPTS, wait)
         sleep(wait)
+
+
+def get_json(url, params=None, session=requests, sleep=time.sleep):
+    response = with_retry(
+        lambda: session.get(url, params=params, timeout=TIMEOUT_SECONDS), url, sleep=sleep)
+    try:
+        return response.json()
+    except ValueError:
+        raise FetchError("bad_json", url)
 
 
 def require_list(value, what):

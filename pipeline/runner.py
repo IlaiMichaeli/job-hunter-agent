@@ -4,7 +4,7 @@ import time
 
 import yaml
 
-from extract import EXTRACTORS
+from extract import EXTRACTORS, jobspace
 from extract.http import FetchError
 from load import db
 from transform import normalize
@@ -65,10 +65,38 @@ def run_source(conn, run_id, source, filters, extractors=EXTRACTORS):
                         error_type=type(exc).__name__, error_detail=str(exc)[:300])
 
 
-def run(conn, sources, filters, sleep=time.sleep):
+def run_jobspace(conn, run_id, config, api_key, filters, client=None):
+    """Optional source: skipped without a key. Never raises."""
+    api_key = (api_key or "").strip()
+    if not api_key:
+        log.info("Job Space skipped: JOBSPACE_API_KEY is not set")
+        return
+    src_id = db.source_id(conn, "Job Space", "jobspace", "mcp")
+    try:
+        client = client or jobspace.Client(config["url"], api_key)
+        jobs = jobspace.search(client, config["searches"])
+        for job in jobs:  # descriptions, only for jobs that could still be in scope
+            posting = normalize("jobspace", "Job Space", "Job Space", job)
+            if posting and filters.in_scope(posting):
+                job["description_untrusted"] = client.call(
+                    "get_job", job_id=job["id"]).get("description_untrusted")
+        found, in_scope = load_jobs(conn, run_id, src_id, "jobspace", "Job Space", jobs, filters)
+        log.info("Job Space: %d found, %d in scope", found, in_scope)
+    except FetchError as exc:
+        log.error("Job Space failed: %s", exc)
+        db.record_stats(conn, run_id, src_id, "failed",
+                        error_type=exc.error_type, error_detail=exc.detail)
+    except Exception as exc:  # type only: a message could quote the request headers
+        log.error("Job Space failed: %s", type(exc).__name__)
+        db.record_stats(conn, run_id, src_id, "failed", error_type=type(exc).__name__)
+
+
+def run(conn, sources, filters, jobspace_config=None, api_key=None, sleep=time.sleep):
     run_id = db.start_run(conn)
     for source in sources:
         run_source(conn, run_id, source, filters)
         sleep(PAUSE_SECONDS)
+    if jobspace_config:
+        run_jobspace(conn, run_id, jobspace_config, api_key, filters)
     db.finish_run(conn, run_id)
     return run_id
