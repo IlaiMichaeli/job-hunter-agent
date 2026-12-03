@@ -142,6 +142,7 @@ Sources: 2 queried, 1 ok, 1 failed. Postings: 2 collected, 1 in scope, 1 exclude
 * Experience extraction is pattern matching. Unusual phrasing can be missed, and a posting with no stated number is kept.
 * The level and role rules read the title only, so a role that is senior in practice but not in its title relies on the experience rule.
 * Job Space descriptions are fetched only for postings that already pass the other rules, and the server shortens long ones.
+* Job Space titles are not always clean (some carry page text such as "Full-time Apply Now"), and one job can appear once per city.
 * Job Space postings can overlap with the ATS sources. The duplicate check only matches when company, title and location are written the same way.
 
 ## Data sources and terms
