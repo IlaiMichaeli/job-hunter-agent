@@ -65,7 +65,7 @@ Every request has a 20 second timeout. HTTP 429 and 5xx responses, timeouts and 
 
 ## How to run it
 
-You need Python 3.10 or newer. In PowerShell:
+I run this on Python 3.14. In PowerShell:
 
 ```powershell
 python -m venv .venv
