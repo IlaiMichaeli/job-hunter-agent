@@ -32,7 +32,7 @@ def seniority(title, level_hint=""):
     hint = (level_hint or "").lower().replace(" ", "_")
     if hint.startswith("intern"):
         return "student"
-    if hint == "entry_level":
+    if hint in ("entry_level", "junior"):
         return "entry"
     return "unspecified"
 
@@ -99,12 +99,12 @@ def _smartrecruiters(job):
     )
 
 
-def _external(job):
-    """Already-flat records, used for the Job Space MCP server."""
+def _jobspace(job):
+    """A record as returned by the Job Space MCP server's search tools."""
     return dict(
-        external_id=job.get("external_id") or job.get("url"), title=job.get("title"),
-        url=job.get("url"), location=job.get("location"),
-        posted_date=iso_date(job.get("posted_date")), level=job.get("level"),
+        external_id=job.get("id"), title=job.get("title"), url=job.get("url"),
+        location=job.get("location_raw") or job.get("city"),
+        posted_date=iso_date(job.get("posted_at")), level=job.get("seniority"),
         company=job.get("company"),
     )
 
@@ -114,7 +114,7 @@ MAPPERS = {
     "lever": _lever,
     "ashby": _ashby,
     "smartrecruiters": _smartrecruiters,
-    "jobspace": _external,
+    "jobspace": _jobspace,
 }
 
 

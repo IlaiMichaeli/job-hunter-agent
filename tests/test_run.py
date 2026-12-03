@@ -37,3 +37,17 @@ def test_failure_is_recorded_and_drop_is_flagged():
     assert "04_found_count_drop (1 rows)" in text
     assert "05_failed_sources (1 rows)" in text
     assert "06_change_vs_previous_run" in report.section(conn, "analysis", run_id)
+
+
+def test_job_space_records_use_the_same_load_step():
+    conn = db.connect(":memory:")
+    run_id = db.start_run(conn)
+    source = db.source_id(conn, "Job Space", "jobspace", "mcp")
+    record = {"id": 7, "title": "Data Analyst", "company": "Example Corp", "seniority": "junior",
+              "location_raw": "Tel Aviv", "url": "https://example.com/7",
+              "posted_at": "2026-01-02T00:00:00+00:00"}
+    for _ in range(2):
+        assert runner.load_jobs(conn, run_id, source, "jobspace", "Job Space",
+                                [record], FILTERS) == (1, 1)
+    row = conn.execute("SELECT company, seniority, posted_date FROM postings").fetchall()
+    assert [tuple(r) for r in row] == [("Example Corp", "entry", "2026-01-02")]

@@ -30,8 +30,11 @@ def main(argv=None):
     commands.add_parser("analyze", help="print every query in sql/analysis")
     commands.add_parser("triage", help="print the latest run's failing sources as JSON")
     external = commands.add_parser("load-external", help="load Job Space results into the latest run")
-    external.add_argument("file", help="JSON list of objects: external_id, title, company, location, url, posted_date")
+    external.add_argument("file", nargs="?", help="JSON list of job records exactly as Job Space returns them")
+    external.add_argument("--failed", metavar="REASON", help="record that Job Space could not be read")
     args = parser.parse_args(argv)
+    if args.command == "load-external" and bool(args.file) == bool(args.failed):
+        parser.error("load-external needs either a file or --failed REASON")
 
     sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -59,19 +62,28 @@ def main(argv=None):
             failing += [dict(zip(columns, row), check=name[3:]) for row in rows]
         print(json.dumps({"run_id": run_id, "failing": failing}, indent=2, ensure_ascii=False))
     else:
-        jobs = json.loads(Path(args.file).read_text(encoding="utf-8"))
-        src_id = db.source_id(conn, "Job Space", "jobspace", "mcp")
-        try:
-            found, in_scope = runner.load_jobs(
-                conn, run_id, src_id, "jobspace", "Job Space", jobs, filters)
-        except FetchError as exc:
-            db.record_stats(conn, run_id, src_id, "failed",
-                            error_type=exc.error_type, error_detail=exc.detail)
-            print(exc)
-            return 1
-        print(f"Job Space: {found} loaded into run {run_id}, {in_scope} in scope")
-        print(f"Report: {write_report(conn, run_id)}")
+        return load_external(conn, run_id, filters, args)
     return 0
+
+
+def load_external(conn, run_id, filters, args):
+    """Job Space goes through the same load step as the ATS extractors."""
+    src_id = db.source_id(conn, "Job Space", "jobspace", "mcp")
+    try:
+        if args.failed:
+            raise FetchError("mcp_error", args.failed)
+        jobs = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        found, in_scope = runner.load_jobs(
+            conn, run_id, src_id, "jobspace", "Job Space", jobs, filters)
+        print(f"Job Space: {found} loaded into run {run_id}, {in_scope} in scope")
+        code = 0
+    except FetchError as exc:
+        db.record_stats(conn, run_id, src_id, "failed",
+                        error_type=exc.error_type, error_detail=exc.detail)
+        print(f"Job Space recorded as failed: {exc}")
+        code = 1
+    print(f"Report: {write_report(conn, run_id)}")
+    return code
 
 
 if __name__ == "__main__":
