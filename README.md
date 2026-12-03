@@ -1,35 +1,50 @@
 # Job hunter agent
 
-I built this to find student and entry level product, project and data jobs between Netanya and Tel Aviv (including Petah Tikva). It collects postings from company job boards, stores them in SQLite, checks the quality of what it collected, and uses an AI agent to investigate sources that break.
+I built this to find student and junior product, project and data jobs between Netanya and Tel Aviv (including Petah Tikva). It collects postings from company job boards, stores them in SQLite, checks the quality of what it collected, and uses an AI agent to investigate sources that break.
 
 ## What it does
 
-1. Reads the public job board APIs of Greenhouse, Lever, Ashby and SmartRecruiters for the companies listed in `config/companies.yaml`.
-2. Normalizes every posting into one schema: company, title, location, seniority, url, posted_date, external_id, source.
-3. Marks which postings are in scope, using the rules in `config/filters.yaml`.
-4. Writes everything to SQLite. A posting I have seen before is updated, not duplicated.
-5. Runs SQL quality checks and writes a Markdown report for the run.
-6. An agent layer (`CLAUDE.md`, used with Claude Code) adds results from the Job Space MCP server, reads the checks, and sends one sub agent to diagnose each failing source. It proposes a fix and waits for my approval.
+1. Reads the public job board APIs of Greenhouse, Lever and Ashby for the companies listed in `config/companies.yaml`, including job descriptions.
+2. Optionally reads the Job Space MCP server as one more source, if you have a key for it.
+3. Normalizes every posting into one schema: company, title, location, seniority, url, posted_date, external_id, source, years_required.
+4. Marks which postings are in scope, using the rules in `config/filters.yaml`.
+5. Writes everything to SQLite. A posting I have seen before is updated, not duplicated.
+6. Runs SQL quality checks and writes a Markdown report for the run.
+7. An agent layer (`CLAUDE.md`, used with Claude Code) reads the checks and sends one sub agent to diagnose each failing source. It proposes a fix and waits for my approval.
 
 ```mermaid
 flowchart LR
-    S[Sources: Greenhouse, Lever, Ashby, SmartRecruiters] --> E[extract]
+    S[Sources: Greenhouse, Lever, Ashby] --> E[extract]
+    J[Job Space MCP, optional] --> E
     E --> T[transform]
     T --> D[(SQLite)]
     D --> C[checks]
     C --> R[report]
     R --> A[agent triage]
-    J[Job Space MCP] --> T
     A -. proposed config fix, approved by me .-> S
 ```
+
+## Filtering rules
+
+A posting is in scope only when all of these are true. Everything is configured in `config/filters.yaml`.
+
+| Rule | Detail |
+|---|---|
+| Location | The location text names a city from Netanya south to Tel Aviv and Petah Tikva |
+| Role | The title matches a product, project or data pattern |
+| Not hardware | Titles with hardware, board design, mechanical, manufacturing or PCB are excluded |
+| Level | Student, junior, or no level named. Titles with Senior, Sr, Lead, Principal, Staff, Head, Director, Experienced or a level number such as II or III are excluded |
+| Experience | Excluded when the description requires 2 or more years |
+
+The experience rule reads phrases such as "3+ years", "at least 2 years", "2 to 4 years" and the Hebrew equivalents. For a range it takes the lower number. When a description lists several requirements it takes the highest. Lines marked as optional or "an advantage" are ignored, and so are sentences about the company's own history or about years left in a degree. The result is stored in `postings.years_required`.
 
 ## Layout
 
 | Folder | What is in it |
 |---|---|
-| `config/` | Companies by ATS, and my filter rules |
-| `extract/` | One module per ATS, plus the shared HTTP code with timeouts and retries |
-| `transform/` | Normalization and filtering |
+| `config/` | Companies by ATS, filter rules, Job Space searches |
+| `extract/` | One module per source, plus the shared HTTP code with timeouts and retries |
+| `transform/` | Normalization, experience extraction, URL repair and filtering |
 | `load/` | Schema and all database writes |
 | `sql/checks/` | Quality checks that run after every run |
 | `sql/analysis/` | Queries I use to look at the history |
@@ -42,26 +57,30 @@ flowchart LR
 |---|---|
 | `runs` | run_id, started_at, finished_at |
 | `sources` | source_id, name, ats, board_id |
-| `postings` | posting_id, source_id, external_id, company, title, location, seniority, url, posted_date, first_seen_run, last_seen_run, in_scope |
-| `run_source_stats` | run_id, source_id, status, found, in_scope_count, error_type, error_detail |
+| `postings` | posting_id, source_id, external_id, company, title, location, seniority, url, posted_date, years_required, source_url, first_seen_run, last_seen_run, in_scope |
+| `run_source_stats` | run_id, source_id, status, found, in_scope_count, years_excluded, error_type, error_detail |
 
 `postings` has `UNIQUE (source_id, external_id)`. When the same posting shows up again, `last_seen_run` moves forward and `first_seen_run` stays, so "new in this run" is simply `first_seen_run = run_id`.
+
+`years_excluded` counts postings that matched every other rule and were dropped only because of the experience requirement. `source_url` is filled only when the source sent a broken URL that was replaced.
 
 ## Checks
 
 | Check | What it catches |
 |---|---|
 | Missing posted_date | Sources that do not say when a job was posted |
-| Bad URL | Empty or malformed links |
+| Bad URL | Empty or malformed links, and unfilled placeholders such as `:title` or `{id}`. Shows whether each one was replaced |
 | Cross source duplicates | Same company, title and location from more than one source |
 | Found count drop | A source that returned less than half of its previous successful run (only when that was 5 or more) |
 | Failed sources | Sources that could not be read, with the error type |
+
+When a URL is broken, the pipeline builds one from the ATS's own job board using the board ID and job ID. For Greenhouse it uses the embedded application page, because the normal job page can redirect back to the company site that produced the broken link.
 
 The analysis queries cover postings per source per run, new postings per run, posting freshness, in scope rate by source, failure rate by source over time, and each source compared with its previous run using the `LAG` window function.
 
 ## Retries and failures
 
-Every request has a 20 second timeout. HTTP 429 and 5xx responses, timeouts and connection errors are retried up to 4 attempts, waiting 1, 2 and 4 seconds, or whatever `Retry-After` asks for (capped at 60). Other errors are not retried. A source that still fails is recorded in `run_source_stats` and the run carries on.
+Every request has a timeout (20 seconds for job boards, 30 for Job Space). HTTP 429 and 5xx responses, timeouts and connection errors are retried up to 4 attempts, waiting 1, 2 and 4 seconds, or whatever `Retry-After` asks for (capped at 60). Other errors are not retried. A source that still fails is recorded in `run_source_stats` and the run carries on.
 
 ## How to run it
 
@@ -78,12 +97,17 @@ python -m pytest
 
 The database goes to `data/jobs.db` and reports go to `reports/`. Both are ignored by git. You can change the database path with `--db` or the `JOB_HUNTER_DB` variable.
 
-Other commands:
+`python -m pipeline triage` lists the failing sources of the latest run as JSON. For the agent layer, open this folder in Claude Code and ask it to run the pipeline. It follows `CLAUDE.md`.
 
-* `python -m pipeline triage` lists the failing sources of the latest run as JSON.
-* `python -m pipeline load-external data/jobspace.json` loads Job Space results into the latest run.
+### Optional: Job Space
 
-For the agent layer, open this folder in Claude Code with the Job Space MCP server connected and ask it to run the pipeline. It follows `CLAUDE.md`.
+Job Space is not required. Without a key the run logs that Job Space was skipped and succeeds as normal.
+
+To use it, copy `.env.example` to `.env` and put your own key after `JOBSPACE_API_KEY=`. The `.env` file is ignored by git. The key is sent only to the Job Space server and is never logged or stored in the database. The searches are in `config/jobspace.yaml`.
+
+## Tests and CI
+
+The tests mock every HTTP call. GitHub Actions (`.github/workflows/tests.yml`) runs them on every push. The workflow gets no secrets and makes no live API calls.
 
 ## Sample output
 
@@ -92,14 +116,13 @@ This is fake data.
 ```text
 # Run 2
 
-Sources: 2 queried, 1 ok, 1 failed. Postings: 2 collected, 2 in scope.
+Sources: 2 queried, 1 ok, 1 failed. Postings: 2 collected, 1 in scope, 1 excluded only for years of experience. Job Space was not included (no JOBSPACE_API_KEY).
 
 ## New in-scope postings
 
-| company           | title                   | location         | seniority | posted_date |
-|-------------------|-------------------------|------------------|-----------|-------------|
-| Example Analytics | Junior Data Analyst     | Tel Aviv, Israel | entry     | 2026-01-05  |
-| Example Analytics | Product Manager Student | Herzliya         | student   |             |
+| company           | title                   | location | seniority | years_required | posted_date |
+|-------------------|-------------------------|----------|-----------|----------------|-------------|
+| Example Analytics | Product Manager Student | Herzliya | student   |                | 2026-01-05  |
 
 ### 04_found_count_drop (1 rows)
 
@@ -116,20 +139,21 @@ Sources: 2 queried, 1 ok, 1 failed. Postings: 2 collected, 2 in scope.
 
 ## Limitations
 
-* Filtering reads the job title and location only, not the description, so a "junior" title that asks for several years of experience still passes.
-* A title with no level word (for example just "Data Analyst") counts as unspecified and is left out. Add `unspecified` to `accept_seniority` to include those.
-* SmartRecruiters answers an unknown company with an empty list instead of an error. A renamed board there shows up as a count drop.
+* Experience extraction is pattern matching. Unusual phrasing can be missed, and a posting with no stated number is kept.
+* The level and role rules read the title only, so a role that is senior in practice but not in its title relies on the experience rule.
+* Job Space descriptions are fetched only for postings that already pass the other rules, and the server shortens long ones.
 * Job Space postings can overlap with the ATS sources. The duplicate check only matches when company, title and location are written the same way.
 
 ## Data sources and terms
 
-This is a personal project. It reads only public, unauthenticated job board endpoints, once per run, with a pause between companies, and it does not publish the collected data. What I found when I looked in December 2026:
+This is a personal project. It reads published job postings, once per run, with a pause between companies, and it does not publish the collected data. What I found when I looked in December 2026:
 
 | API | What the provider says | My reading |
 |---|---|---|
 | [Lever](https://github.com/lever/postings-api/blob/master/README.md) | Published postings are publicly viewable and may be scraped by third parties. robots.txt allows access with a 1 second crawl delay | Fine |
 | [Greenhouse](https://developers.greenhouse.io/job-board.html) | Meant for companies building career pages. Reading needs no key, requests may be rate limited | No ban found for reading, no explicit permission for third parties either |
 | [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) | Describes the API as a way to get your own organization's postings | No ban found, no explicit permission for third parties either |
-| [SmartRecruiters](https://developers.smartrecruiters.com/docs/posting-api) | Meant for customers building career sites. `api.smartrecruiters.com/robots.txt` disallows all agents except LinkedInBot | Doubtful. Remove the SmartRecruiters entries from `config/companies.yaml` if you want to be strict |
+
+I removed SmartRecruiters because `api.smartrecruiters.com/robots.txt` disallows all agents except LinkedInBot. Job Space is used only with your own account and key, under its own terms.
 
 This is not legal advice, and terms change. Check them yourself before running it.
