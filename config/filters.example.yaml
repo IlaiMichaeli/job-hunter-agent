@@ -1,0 +1,28 @@
+# Example values. Copy to config/filters.yaml and put your own criteria there.
+# A posting is in scope only if it matches a seniority, a role family AND a location.
+
+# "unspecified" means the title names no level. Titles with Senior, Sr, Lead, Principal, Staff,
+# Head, Director, Experienced or a level number (II, III) are always classed as senior.
+accept_seniority: [student, entry, unspecified]
+
+# Exclude postings whose description requires this many years of experience or more.
+exclude_years_from: 2
+
+roles:          # regular expressions, matched against the title, case-insensitive
+  analysis:
+    - '\banalyst\b'
+  support:
+    - '\bsupport (specialist|engineer)\b'
+  design:
+    - '\bdesigner\b'
+
+exclude_title:
+  - '\bsales\b'
+  - '\b(hardware|hw|board design|mechanical|mechanics|manufacturing|pcb)\b'
+  - 'חומרה|מכני|ייצור'
+
+# Matched against the location text.
+locations:
+  - '\blondon\b'
+  - '\bberlin\b'
+  - '\bamsterdam\b'

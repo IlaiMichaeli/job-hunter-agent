@@ -5,7 +5,8 @@ import pytest
 from transform import Filters, Posting
 from transform.normalize import seniority
 
-FILTERS = Filters.from_file(Path(__file__).resolve().parent.parent / "config" / "filters.yaml")
+FILTERS = Filters.from_file(
+    Path(__file__).resolve().parent.parent / "config" / "filters.example.yaml")
 
 
 def posting(title, location):
@@ -13,21 +14,20 @@ def posting(title, location):
 
 
 @pytest.mark.parametrize("title,location", [
-    ("Junior Data Analyst", "Tel Aviv-Yafo, Israel"),
-    ("Associate Product Manager", "Petah Tikva"),
-    ("PMO Student", "Netanya, Israel"),
-    ("Junior Business Analyst", "Bnei Brak, il"),
+    ("Junior Data Analyst", "London, UK"),
+    ("Associate Designer", "Berlin"),
+    ("Support Engineer Student", "Amsterdam, Netherlands"),
 ])
 def test_in_scope(title, location):
     assert FILTERS.in_scope(posting(title, location))
 
 
 @pytest.mark.parametrize("title,location", [
-    ("Senior Data Analyst", "Tel Aviv"),
-    ("Data Analyst II", "Tel Aviv"),
-    ("Junior Backend Developer", "Tel Aviv"),
-    ("Junior Data Analyst", "Haifa, Israel"),
-    ("Junior Product Marketing Manager", "Tel Aviv"),
+    ("Senior Data Analyst", "London"),
+    ("Data Analyst II", "London"),
+    ("Junior Backend Developer", "London"),
+    ("Junior Data Analyst", "Madrid, Spain"),
+    ("Junior Sales Analyst", "London"),
 ])
 def test_out_of_scope(title, location):
     assert not FILTERS.in_scope(posting(title, location))

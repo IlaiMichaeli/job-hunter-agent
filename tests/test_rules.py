@@ -10,11 +10,11 @@ from transform.experience import years_required
 from transform.urls import board_url, is_broken
 from transform.normalize import seniority
 
-FILTERS = Filters.from_file(Path(__file__).resolve().parent.parent / "config" / "filters.yaml")
+FILTERS = Filters.from_file(Path(__file__).resolve().parent.parent / "config" / "filters.example.yaml")
 
 
 def posting(title, years=None):
-    return Posting("Example Corp", title, "Tel Aviv", seniority(title), "", None, "1", "x", years)
+    return Posting("Example Corp", title, "London", seniority(title), "", None, "1", "x", years)
 
 
 def test_title_without_a_level_is_accepted():
@@ -22,18 +22,17 @@ def test_title_without_a_level_is_accepted():
 
 
 @pytest.mark.parametrize("title", [
-    "Senior Data Analyst", "Sr. Product Manager", "Lead Business Analyst",
-    "Principal Product Manager", "Staff Data Analyst", "Head of Product Operations",
-    "Director, Project Management", "Experienced Technical Project Manager",
-    "Data Analyst II", "Product Analyst III", "Business Analyst 2", "Senior PMO Student",
+    "Senior Data Analyst", "Sr. Support Specialist", "Lead Business Analyst",
+    "Principal Designer", "Staff Data Analyst", "Head Designer",
+    "Director, Analyst Relations", "Experienced Support Engineer",
+    "Data Analyst II", "Support Engineer III", "Business Analyst 2", "Senior Student Analyst",
 ])
 def test_senior_titles_are_excluded(title):
     assert FILTERS.exclusion(posting(title)) == "seniority"
 
 
 @pytest.mark.parametrize("title", [
-    "Hardware Project Manager", "Board Design Project Manager",
-    "Mechanical Program Manager", "Manufacturing Operations Analyst",
+    "Hardware Analyst", "Board Design Analyst", "Mechanical Designer", "Manufacturing Analyst",
 ])
 def test_hardware_and_manufacturing_roles_are_excluded(title):
     assert FILTERS.exclusion(posting(title)) == "role"
@@ -103,7 +102,7 @@ def test_bad_url_check_flags_placeholders():
     source = db.source_id(conn, "Example Corp", "greenhouse", "example")
     urls = ["https://example.com/ok", "https://example.com/:title", "https://example.com/{id}"]
     db.upsert_postings(conn, run, source, [
-        (Posting("Example Corp", "Analyst", "Tel Aviv", "entry", url, None, str(n), "x"), False)
+        (Posting("Example Corp", "Analyst", "London", "entry", url, None, str(n), "x"), False)
         for n, url in enumerate(urls)])
     _, rows = report.query(conn, report.SQL_DIR / "checks" / "02_bad_url.sql", run)
     assert [row[1] for row in rows] == ["1", "2"]

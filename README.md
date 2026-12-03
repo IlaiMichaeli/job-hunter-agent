@@ -1,6 +1,6 @@
 # Job hunter agent
 
-I built this to find student and junior product, project and data jobs between Netanya and Tel Aviv (including Petah Tikva). It collects postings from company job boards, stores them in SQLite, checks the quality of what it collected, and uses an AI agent to investigate sources that break.
+I built this to find early career jobs in the roles and cities I care about. It collects postings from company job boards, stores them in SQLite, checks the quality of what it collected, and uses an AI agent to investigate sources that break.
 
 ## What it does
 
@@ -26,12 +26,12 @@ flowchart LR
 
 ## Filtering rules
 
-A posting is in scope only when all of these are true. Everything is configured in `config/filters.yaml`.
+A posting is in scope only when all of these are true. Everything is configured in `config/filters.yaml`, which stays on your machine. The committed `config/filters.example.yaml` has the same structure with made up values.
 
 | Rule | Detail |
 |---|---|
-| Location | The location text names a city from Netanya south to Tel Aviv and Petah Tikva |
-| Role | The title matches a product, project or data pattern |
+| Location | The location text matches one of the configured cities |
+| Role | The title matches one of the configured role patterns |
 | Not hardware | Titles with hardware, board design, mechanical, manufacturing or PCB are excluded |
 | Level | Student, junior, or no level named. Titles with Senior, Sr, Lead, Principal, Staff, Head, Director, Experienced or a level number such as II or III are excluded |
 | Experience | Excluded when the description requires 2 or more years |
@@ -42,7 +42,7 @@ The experience rule reads phrases such as "3+ years", "at least 2 years", "2 to 
 
 | Folder | What is in it |
 |---|---|
-| `config/` | Companies by ATS, filter rules, Job Space searches |
+| `config/` | `companies.yaml`, plus `filters.example.yaml` and `jobspace.example.yaml`. Your own `filters.yaml` and `jobspace.yaml` go here and are ignored by git |
 | `extract/` | One module per source, plus the shared HTTP code with timeouts and retries |
 | `transform/` | Normalization, experience extraction, URL repair and filtering |
 | `load/` | Schema and all database writes |
@@ -90,10 +90,14 @@ I run this on Python 3.14. In PowerShell:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item config\filters.example.yaml config\filters.yaml
+Copy-Item config\jobspace.example.yaml config\jobspace.yaml
 python -m pipeline run
 python -m pipeline analyze
 python -m pytest
 ```
+
+Edit the two copies to set your own criteria. The pipeline loads `config/filters.yaml` if it exists and `config/filters.example.yaml` if it does not, and logs which one it used. `jobspace.yaml` works the same way. Tests use only the example files.
 
 The database goes to `data/jobs.db` and reports go to `reports/`. Both are ignored by git. You can change the database path with `--db` or the `JOB_HUNTER_DB` variable.
 
@@ -101,9 +105,9 @@ The database goes to `data/jobs.db` and reports go to `reports/`. Both are ignor
 
 ### Optional: Job Space
 
-Job Space is not required. Without a key the run logs that Job Space was skipped and succeeds as normal.
+Job Space is not required. When JOBSPACE_API_KEY is set, `python -m pipeline run` also loads Job Space. Without it, Job Space is skipped. Skipping is logged and the run still succeeds.
 
-To use it, copy `.env.example` to `.env` and put your own key after `JOBSPACE_API_KEY=`. The `.env` file is ignored by git. The key is sent only to the Job Space server and is never logged or stored in the database. The searches are in `config/jobspace.yaml`.
+To use it, copy `.env.example` to `.env` and put your own key after `JOBSPACE_API_KEY=`. The `.env` file is ignored by git. The key is sent only to the Job Space server and is never logged or stored in the database. The searches are in `config/jobspace.yaml`, or the example file if you have none.
 
 ## Tests and CI
 
@@ -122,7 +126,7 @@ Sources: 2 queried, 1 ok, 1 failed. Postings: 2 collected, 1 in scope, 1 exclude
 
 | company           | title                   | location | seniority | years_required | posted_date |
 |-------------------|-------------------------|----------|-----------|----------------|-------------|
-| Example Analytics | Product Manager Student | Herzliya | student   |                | 2026-01-05  |
+| Example Analytics | Support Engineer Student | Berlin   | student   |                | 2026-01-05  |
 
 ### 04_found_count_drop (1 rows)
 

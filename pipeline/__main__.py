@@ -10,6 +10,7 @@ import yaml
 
 from load import db
 from pipeline import report, runner
+from pipeline.config import config_path
 from transform import Filters
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,10 +46,11 @@ def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     conn = db.connect(args.db)
-    filters = Filters.from_file(ROOT / "config" / "filters.yaml")
+    filters = Filters.from_file(config_path(ROOT / "config", "filters"))
 
     if args.command == "run":
-        jobspace_config = yaml.safe_load((ROOT / "config" / "jobspace.yaml").read_text("utf-8"))
+        jobspace_config = yaml.safe_load(
+            config_path(ROOT / "config", "jobspace").read_text("utf-8"))
         run_id = runner.run(conn, runner.load_sources(ROOT / "config" / "companies.yaml"), filters,
                             jobspace_config, os.environ.get("JOBSPACE_API_KEY"))
         path = write_report(conn, run_id)

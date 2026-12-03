@@ -6,6 +6,8 @@
 # Personal configuration stays local
 config/*.local.*
 config/profile*
+config/filters.yaml
+config/jobspace.yaml
 .claude/
 
 # Personal documents

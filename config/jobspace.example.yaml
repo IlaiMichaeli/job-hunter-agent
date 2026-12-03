@@ -1,0 +1,6 @@
+# Example searches. Copy to config/jobspace.yaml and put your own there.
+# Optional source. Used only when JOBSPACE_API_KEY is set.
+url: https://jobs.ti-space.com/mcp
+searches:
+  - {category: "data", seniority: "intern,junior", days: 30}
+  - {query: "analyst", days: 30}

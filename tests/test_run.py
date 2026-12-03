@@ -4,7 +4,7 @@ from pipeline import report, runner
 from transform import Filters
 
 FILTERS = Filters({"accept_seniority": ["entry"], "roles": {"data": ["data"]},
-                   "locations": ["tel aviv"]})
+                   "locations": ["london"]})
 
 
 class Fake:
@@ -19,7 +19,7 @@ class Fake:
 
 def job(number):
     return {"id": number, "title": f"Junior Data Analyst {number}",
-            "absolute_url": f"https://example.com/{number}", "location": {"name": "Tel Aviv"}}
+            "absolute_url": f"https://example.com/{number}", "location": {"name": "London"}}
 
 
 def test_failure_is_recorded_and_drop_is_flagged():

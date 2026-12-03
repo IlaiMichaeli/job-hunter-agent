@@ -8,7 +8,7 @@ from extract.http import FetchError, get_json
 from transform import normalize
 
 JOB = {"id": 42, "title": "Junior Data Analyst", "absolute_url": "https://example.com/42",
-       "location": {"name": "Tel Aviv"}, "first_published": "2026-01-05T10:00:00-05:00"}
+       "location": {"name": "London"}, "first_published": "2026-01-05T10:00:00-05:00"}
 
 
 class Response:

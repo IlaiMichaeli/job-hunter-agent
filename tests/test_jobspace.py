@@ -11,10 +11,10 @@ from pipeline import report, runner
 from transform import Filters
 
 FILTERS = Filters({"accept_seniority": ["entry", "unspecified"], "roles": {"data": ["data"]},
-                   "locations": ["tel aviv"], "exclude_years_from": 2})
+                   "locations": ["london"], "exclude_years_from": 2})
 CONFIG = {"url": "https://example.com/mcp", "searches": [{"query": "data"}]}
 RECORD = {"id": 7, "title": "Data Analyst", "company": "Example Corp", "seniority": "junior",
-          "location_raw": "Tel Aviv", "url": "https://example.com/7",
+          "location_raw": "London", "url": "https://example.com/7",
           "posted_at": "2026-01-02T00:00:00+00:00"}
 
 

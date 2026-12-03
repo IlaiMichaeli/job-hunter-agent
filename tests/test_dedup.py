@@ -3,7 +3,7 @@ from transform import Posting
 
 
 def posting(title="Junior Data Analyst"):
-    return Posting("Example Corp", title, "Tel Aviv", "entry",
+    return Posting("Example Corp", title, "London", "entry",
                    "https://example.com/1", "2026-01-01", "1", "Example Corp")
 
 
