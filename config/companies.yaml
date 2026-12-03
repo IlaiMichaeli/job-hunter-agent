@@ -44,7 +44,3 @@ ashby:
   - {name: "Snyk", board_id: "snyk"}
   - {name: "Wonderful", board_id: "wonderful"}
   - {name: "Zafran Security", board_id: "zafran-security"}
-smartrecruiters:
-  - {name: "Check Point", board_id: "CheckPointSoftwareTechnologies2"}
-  - {name: "ServiceNow", board_id: "ServiceNow"}
-  - {name: "Wix", board_id: "Wix2"}

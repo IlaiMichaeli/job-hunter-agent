@@ -86,19 +86,6 @@ def _ashby(job):
     )
 
 
-def _smartrecruiters(job):
-    place = job.get("location") or {}
-    board = (job.get("company") or {}).get("identifier")
-    job_id = job.get("id")
-    return dict(
-        external_id=job_id, title=job.get("name"),
-        url=f"https://jobs.smartrecruiters.com/{board}/{job_id}" if board and job_id else None,
-        location=_join(place.get("city"), place.get("country")),
-        posted_date=iso_date(job.get("releasedDate")),
-        level=(job.get("experienceLevel") or {}).get("id"),
-    )
-
-
 def _jobspace(job):
     """A record as returned by the Job Space MCP server's search tools."""
     return dict(
@@ -113,7 +100,6 @@ MAPPERS = {
     "greenhouse": _greenhouse,
     "lever": _lever,
     "ashby": _ashby,
-    "smartrecruiters": _smartrecruiters,
     "jobspace": _jobspace,
 }
 
