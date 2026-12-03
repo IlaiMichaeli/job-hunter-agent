@@ -1,5 +1,6 @@
 """Extract, transform and load every configured source."""
 import logging
+import time
 
 import yaml
 
@@ -9,6 +10,8 @@ from load import db
 from transform import normalize
 
 log = logging.getLogger(__name__)
+
+PAUSE_SECONDS = 1  # between boards; api.lever.co asks for this in robots.txt
 
 
 def load_sources(path):
@@ -54,9 +57,10 @@ def run_source(conn, run_id, source, filters, extractors=EXTRACTORS):
                         error_type=type(exc).__name__, error_detail=str(exc)[:300])
 
 
-def run(conn, sources, filters):
+def run(conn, sources, filters, sleep=time.sleep):
     run_id = db.start_run(conn)
     for source in sources:
         run_source(conn, run_id, source, filters)
+        sleep(PAUSE_SECONDS)
     db.finish_run(conn, run_id)
     return run_id
