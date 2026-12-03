@@ -1,0 +1,50 @@
+# Companies grouped by applicant tracking system (ATS).
+# board_id is the name used in the ATS public job board URL.
+
+greenhouse:
+  - {name: "Aidoc", board_id: "aidocmedical"}
+  - {name: "Apiiro", board_id: "apiiro"}
+  - {name: "AppsFlyer", board_id: "appsflyer"}
+  - {name: "Axonius", board_id: "axonius"}
+  - {name: "BigID", board_id: "bigid"}
+  - {name: "Cato Networks", board_id: "catonetworks"}
+  - {name: "Connecteam", board_id: "connecteam"}
+  - {name: "Fireblocks", board_id: "fireblocks"}
+  - {name: "Forter", board_id: "forter"}
+  - {name: "Gong.io", board_id: "gongio"}
+  - {name: "Island", board_id: "island"}
+  - {name: "JFrog", board_id: "jfrog"}
+  - {name: "Lightrun", board_id: "lightrun"}
+  - {name: "Mixtiles", board_id: "mixtiles"}
+  - {name: "Nebius", board_id: "nebius"}
+  - {name: "NICE", board_id: "nice"}
+  - {name: "Optimove", board_id: "optimove"}
+  - {name: "Orca Security", board_id: "orcasecurity"}
+  - {name: "Payoneer", board_id: "payoneer"}
+  - {name: "Riskified", board_id: "riskified"}
+  - {name: "Samsara", board_id: "samsara"}
+  - {name: "SentinelOne", board_id: "sentinellabs"}
+  - {name: "Similarweb", board_id: "similarweb"}
+  - {name: "Taboola", board_id: "taboola"}
+  - {name: "Transmit Security", board_id: "transmitsecurity"}
+  - {name: "Unframe", board_id: "unframe"}
+  - {name: "Via", board_id: "via"}
+  - {name: "Wiz", board_id: "wizinc"}
+  - {name: "Yotpo", board_id: "yotpo"}
+lever:
+  - {name: "CYE", board_id: "CYE"}
+  - {name: "Mobileye", board_id: "mobileye", region: "eu"}
+ashby:
+  - {name: "1Password", board_id: "1password"}
+  - {name: "Lemonade", board_id: "lemonade"}
+  - {name: "monday.com", board_id: "monday.com"}
+  - {name: "Moon Active", board_id: "moonactive"}
+  - {name: "Ramp", board_id: "ramp"}
+  - {name: "Redis", board_id: "redis"}
+  - {name: "Snyk", board_id: "snyk"}
+  - {name: "Wonderful", board_id: "wonderful"}
+  - {name: "Zafran Security", board_id: "zafran-security"}
+smartrecruiters:
+  - {name: "Check Point", board_id: "CheckPointSoftwareTechnologies2"}
+  - {name: "ServiceNow", board_id: "ServiceNow"}
+  - {name: "Wix", board_id: "Wix2"}

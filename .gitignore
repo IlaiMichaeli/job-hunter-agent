@@ -3,10 +3,9 @@
 .env.*
 !.env.example
 
-# Personal configuration (copy from *.example.* and keep local)
-config/*
-!config/*.example.*
-CLAUDE.md
+# Personal configuration stays local
+config/*.local.*
+config/profile*
 .claude/
 
 # Personal documents
@@ -22,6 +21,7 @@ transcripts/
 seen-jobs*.md
 job-results/
 runs/
+reports/
 output/
 logs/
 *.log
@@ -43,5 +43,3 @@ __pycache__/
 *.pyc
 .venv/
 
-# Fake sample data is allowed
-!examples/*.sample.md
