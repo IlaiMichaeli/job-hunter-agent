@@ -4,7 +4,9 @@ import re
 PLACEHOLDER = re.compile(r"/:[A-Za-z_]+|\{|\}|%7[BbDd]")
 
 BOARDS = {
-    "greenhouse": "https://job-boards.greenhouse.io/{board}/jobs/{job}",
+    # The embed page stays on Greenhouse. /{board}/jobs/{job} can redirect to the company
+    # site, which is where the broken link came from (seen with Wiz).
+    "greenhouse": "https://job-boards.greenhouse.io/embed/job_app?for={board}&token={job}",
     "lever": "https://jobs.lever.co/{board}/{job}",
     "ashby": "https://jobs.ashbyhq.com/{board}/{job}",
 }

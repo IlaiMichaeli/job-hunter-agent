@@ -92,7 +92,7 @@ def test_placeholder_url_falls_back_to_the_job_board():
     broken = "https://example.com/careers/job/42/:title?gh_jid=42"
     result = normalize("greenhouse", "Example Corp", "x",
                        {"id": 42, "title": "Analyst", "absolute_url": broken}, board_id="example")
-    assert result.url == "https://job-boards.greenhouse.io/example/jobs/42"
+    assert result.url == "https://job-boards.greenhouse.io/embed/job_app?for=example&token=42"
     assert result.source_url == broken
     assert board_url("lever", "example", "9", "eu") == "https://jobs.eu.lever.co/example/9"
 
