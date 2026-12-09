@@ -42,6 +42,7 @@ def main(argv=None):
     commands.add_parser("run", help="collect, load, check and report")
     commands.add_parser("analyze", help="print every query in sql/analysis")
     commands.add_parser("triage", help="print the latest run's failing sources as JSON")
+    commands.add_parser("digest", help="print the latest run's new in-scope postings as JSON")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -71,6 +72,11 @@ def main(argv=None):
             columns, rows = report.query(conn, report.SQL_DIR / "checks" / f"{name}.sql", run_id)
             failing += [dict(zip(columns, row), check=name[3:]) for row in rows]
         print(json.dumps({"run_id": run_id, "failing": failing}, indent=2, ensure_ascii=False))
+    elif args.command == "digest":
+        rows = conn.execute(
+            "SELECT posting_id, company, title, location, url FROM postings "
+            "WHERE in_scope = 1 AND first_seen_run = ?", (run_id,)).fetchall()
+        print(json.dumps([dict(row) for row in rows], ensure_ascii=False))
     return 0
 
 
